@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "agentgate",
+      "trigger": "PreToolUse",
+      "action": {
+        "type": "command",
+        "command": "agentgate-hook --agent kiro"
+      }
+    }
+  ]
+}

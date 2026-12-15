@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "agentgate-hook --agent claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

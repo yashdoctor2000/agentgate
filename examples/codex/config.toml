@@ -1,0 +1,11 @@
+# Add to ~/.codex/config.toml (or <repo>/.codex/config.toml).
+# Codex reports file edits as apply_patch; the adapter maps that to file.write.
+
+[[hooks.PreToolUse]]
+matcher = ".*"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = "agentgate-hook --agent codex"
+timeout = 10
+statusMessage = "Checking with agentgate"

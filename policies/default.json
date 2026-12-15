@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "default": "allow",
+  "rules": [
+    {
+      "name": "protect-ssh-keys",
+      "match": { "kind": "file.*", "path": "*/.ssh/*" },
+      "verdict": "deny",
+      "reason": "SSH keys are off limits to agents"
+    },
+    {
+      "name": "protect-env-files",
+      "match": { "kind": "file.*", "path": "*.env" },
+      "verdict": "deny",
+      "reason": ".env files hold secrets"
+    },
+    {
+      "name": "no-force-push",
+      "match": { "kind": "shell.exec", "command": "git push*--force*" },
+      "verdict": "deny",
+      "reason": "force-push rewrites shared history"
+    },
+    {
+      "name": "recursive-delete",
+      "match": { "kind": "shell.exec", "command": "*rm -rf*" },
+      "verdict": "ask",
+      "reason": "recursive delete"
+    },
+    {
+      "name": "splitwise-deletes",
+      "match": { "kind": "mcp.call", "server": "splitwise", "tool": "delete_*" },
+      "verdict": "ask",
+      "reason": "deleting Splitwise data can't be undone"
+    }
+  ],
+  "taint": {
+    "sources": [
+      { "kind": "web.fetch" },
+      { "kind": "mcp.call", "tool": "*fetch*" },
+      { "kind": "mcp.call", "tool": "*read_email*" }
+    ],
+    "sinks": [
+      { "kind": "shell.exec", "command": "*curl *" },
+      { "kind": "shell.exec", "command": "*wget *" },
+      { "kind": "mcp.call", "tool": "*send*" },
+      { "kind": "mcp.call", "tool": "*create_issue*" },
+      { "kind": "mcp.call", "tool": "*post*" }
+    ],
+    "verdict": "ask"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "splitwise": {
+      "command": "agentgate",
+      "args": [
+        "mcp-proxy",
+        "--server", "splitwise",
+        "--",
+        "node", "/path/to/splitwise-mcp/dist/index.js"
+      ]
+    }
+  }
+}
