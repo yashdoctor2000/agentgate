@@ -3,7 +3,7 @@ package recorder
 import (
 	"regexp"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
+	"agentgate/internal/action"
 )
 
 const redacted = "[REDACTED]"

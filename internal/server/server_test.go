@@ -7,9 +7,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
-	"github.com/yashdoctor2000/agentgate/internal/policy"
-	"github.com/yashdoctor2000/agentgate/internal/session"
+	"agentgate/internal/action"
+	"agentgate/internal/policy"
+	"agentgate/internal/session"
 )
 
 type memRecorder struct{ events []action.Event }

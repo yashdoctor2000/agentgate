@@ -10,10 +10,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
-	"github.com/yashdoctor2000/agentgate/internal/policy"
-	"github.com/yashdoctor2000/agentgate/internal/recorder"
-	"github.com/yashdoctor2000/agentgate/internal/session"
+	"agentgate/internal/action"
+	"agentgate/internal/policy"
+	"agentgate/internal/recorder"
+	"agentgate/internal/session"
 )
 
 // Gateway wires the policy engine, session state and recorder together.

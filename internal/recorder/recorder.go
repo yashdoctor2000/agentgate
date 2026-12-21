@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
+	"agentgate/internal/action"
 )
 
 // Recorder persists events.

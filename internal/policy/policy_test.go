@@ -5,7 +5,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
+	"agentgate/internal/action"
 )
 
 func loadDefault(t *testing.T) *Policy {

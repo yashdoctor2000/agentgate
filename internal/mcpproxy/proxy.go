@@ -18,8 +18,8 @@ import (
 	"os/exec"
 	"sync"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
-	"github.com/yashdoctor2000/agentgate/internal/client"
+	"agentgate/internal/action"
+	"agentgate/internal/client"
 )
 
 // Decider is satisfied by *client.Client; an interface keeps tests simple.

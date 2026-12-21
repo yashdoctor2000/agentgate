@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
+	"agentgate/internal/action"
 )
 
 func TestClaudeOutput(t *testing.T) {

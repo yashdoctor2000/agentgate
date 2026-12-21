@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
+	"agentgate/internal/action"
 )
 
 type fakeDecider struct{ deny map[string]bool }

@@ -14,9 +14,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/yashdoctor2000/agentgate/internal/adapters"
-	"github.com/yashdoctor2000/agentgate/internal/client"
-	"github.com/yashdoctor2000/agentgate/internal/hookout"
+	"agentgate/internal/adapters"
+	"agentgate/internal/client"
+	"agentgate/internal/hookout"
 )
 
 func main() {

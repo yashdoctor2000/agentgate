@@ -1,3 +1,3 @@
-module github.com/yashdoctor2000/agentgate
+module agentgate
 
 go 1.24.7

@@ -14,7 +14,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
+	"agentgate/internal/action"
 )
 
 // HookInput is the common subset of fields the supported agents send on stdin.

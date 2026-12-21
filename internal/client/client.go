@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
+	"agentgate/internal/action"
 )
 
 // DefaultURL is where `agentgate serve` listens by default.

@@ -20,12 +20,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/yashdoctor2000/agentgate/internal/client"
-	"github.com/yashdoctor2000/agentgate/internal/mcpproxy"
-	"github.com/yashdoctor2000/agentgate/internal/policy"
-	"github.com/yashdoctor2000/agentgate/internal/recorder"
-	"github.com/yashdoctor2000/agentgate/internal/server"
-	"github.com/yashdoctor2000/agentgate/internal/session"
+	"agentgate/internal/client"
+	"agentgate/internal/mcpproxy"
+	"agentgate/internal/policy"
+	"agentgate/internal/recorder"
+	"agentgate/internal/server"
+	"agentgate/internal/session"
 )
 
 var version = "0.1.0-dev"

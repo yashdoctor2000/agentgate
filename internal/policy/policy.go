@@ -15,7 +15,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
+	"agentgate/internal/action"
 )
 
 // Policy is the whole policy file.

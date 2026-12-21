@@ -3,7 +3,7 @@ package adapters
 import (
 	"testing"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
+	"agentgate/internal/action"
 )
 
 func TestParse(t *testing.T) {

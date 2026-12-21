@@ -4,7 +4,7 @@ package hookout
 import (
 	"encoding/json"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
+	"agentgate/internal/action"
 )
 
 // Response is what the hook binary writes and exits with.

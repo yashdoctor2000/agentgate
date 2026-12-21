@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yashdoctor2000/agentgate/internal/action"
+	"agentgate/internal/action"
 )
 
 func TestRedact(t *testing.T) {
