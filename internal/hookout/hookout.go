@@ -25,7 +25,9 @@ func For(agent string, d action.Decision) Response {
 		return claude(d.Verdict, reason)
 	case "codex":
 		return codex(d.Verdict, reason)
-	default: // kiro and other exit-code style hooks
+	case "kiro":
+		return kiro(d.Verdict, reason)
+	default: // other exit-code style hooks
 		return exitCode(d.Verdict, reason)
 	}
 }
@@ -54,8 +56,18 @@ func codex(v action.Verdict, reason string) Response {
 	return Response{Stdout: "{}"} // allow and ask both defer to Codex's approval policy
 }
 
-// Kiro and similar: exit 0 to continue, exit 2 to block (stderr goes back
-// to the agent). No native "ask", so ask blocks with an explanation.
+// Kiro: allow and deny use exit codes. "ask" sends the same JSON as Claude
+// Code (exit 0). Kiro's docs do not describe this, but it was tested on
+// Kiro CLI 3.13.0 (Windows): Kiro shows its own allow/deny prompt.
+func kiro(v action.Verdict, reason string) Response {
+	if v == action.Ask {
+		return claude(v, reason)
+	}
+	return exitCode(v, reason)
+}
+
+// Other exit-code style hooks: exit 0 to continue, exit 2 to block (stderr
+// goes back to the agent). No native "ask", so ask blocks with an explanation.
 func exitCode(v action.Verdict, reason string) Response {
 	switch v {
 	case action.Deny:

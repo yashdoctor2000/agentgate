@@ -59,7 +59,7 @@ func Normalize(agent string, in HookInput) action.Action {
 	}
 
 	switch strings.ToLower(in.ToolName) {
-	case "bash", "shell", "exec_command", "execute_bash", "local_shell":
+	case "bash", "shell", "exec_command", "execute_bash", "execute_pwsh", "powershell", "local_shell":
 		a.Kind = action.ShellExec
 		a.Command = str(in.ToolInput, "command", "cmd")
 	case "write", "edit", "multiedit", "notebookedit", "apply_patch", "fs_write":

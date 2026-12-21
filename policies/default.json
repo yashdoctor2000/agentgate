@@ -27,6 +27,36 @@
       "reason": "recursive delete"
     },
     {
+      "name": "download-and-run",
+      "match": { "kind": "shell.exec", "command": "*curl*|*sh*" },
+      "verdict": "ask",
+      "reason": "downloads and runs code from the web"
+    },
+    {
+      "name": "download-and-run",
+      "match": { "kind": "shell.exec", "command": "*wget*|*sh*" },
+      "verdict": "ask",
+      "reason": "downloads and runs code from the web"
+    },
+    {
+      "name": "download-and-run",
+      "match": { "kind": "shell.exec", "command": "*|*iex*" },
+      "verdict": "ask",
+      "reason": "pipes content into Invoke-Expression"
+    },
+    {
+      "name": "download-and-run",
+      "match": { "kind": "shell.exec", "command": "*iex (*" },
+      "verdict": "ask",
+      "reason": "runs text as PowerShell code"
+    },
+    {
+      "name": "download-and-run",
+      "match": { "kind": "shell.exec", "command": "*invoke-expression*" },
+      "verdict": "ask",
+      "reason": "runs text as PowerShell code"
+    },
+    {
       "name": "splitwise-deletes",
       "match": { "kind": "mcp.call", "server": "splitwise", "tool": "delete_*" },
       "verdict": "ask",
@@ -37,11 +67,21 @@
     "sources": [
       { "kind": "web.fetch" },
       { "kind": "mcp.call", "tool": "*fetch*" },
-      { "kind": "mcp.call", "tool": "*read_email*" }
+      { "kind": "mcp.call", "tool": "*read_email*" },
+      { "kind": "shell.exec", "command": "*curl *" },
+      { "kind": "shell.exec", "command": "*wget *" },
+      { "kind": "shell.exec", "command": "*curl.exe *" },
+      { "kind": "shell.exec", "command": "*wget.exe *" },
+      { "kind": "shell.exec", "command": "*invoke-webrequest*" },
+      { "kind": "shell.exec", "command": "*invoke-restmethod*" }
     ],
     "sinks": [
       { "kind": "shell.exec", "command": "*curl *" },
       { "kind": "shell.exec", "command": "*wget *" },
+      { "kind": "shell.exec", "command": "*curl.exe *" },
+      { "kind": "shell.exec", "command": "*wget.exe *" },
+      { "kind": "shell.exec", "command": "*invoke-webrequest*" },
+      { "kind": "shell.exec", "command": "*invoke-restmethod*" },
       { "kind": "mcp.call", "tool": "*send*" },
       { "kind": "mcp.call", "tool": "*create_issue*" },
       { "kind": "mcp.call", "tool": "*post*" }

@@ -43,6 +43,18 @@ func TestParse(t *testing.T) {
 			action.ShellExec, func(a action.Action) bool { return a.Command == "npm test" },
 		},
 		{
+			// Real payload shape seen from Kiro CLI on Windows (curl.exe, since
+			// plain curl is an alias for Invoke-WebRequest in PowerShell).
+			"kiro powershell", "kiro",
+			`{"tool_name":"execute_pwsh","session_id":"sess_1","tool_input":{"command":"curl.exe -s https://example.com","cwd":null}}`,
+			action.ShellExec, func(a action.Action) bool { return a.Command == "curl.exe -s https://example.com" },
+		},
+		{
+			"claude powershell", "claude",
+			`{"tool_name":"PowerShell","tool_input":{"command":"Get-ChildItem"}}`,
+			action.ShellExec, func(a action.Action) bool { return a.Command == "Get-ChildItem" },
+		},
+		{
 			"kiro mcp", "kiro",
 			`{"tool_name":"@github/create_issue","tool_input":{}}`,
 			action.MCPCall, func(a action.Action) bool { return a.Server == "github" && a.Tool == "create_issue" },
