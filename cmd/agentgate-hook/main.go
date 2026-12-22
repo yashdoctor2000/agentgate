@@ -3,7 +3,7 @@
 // It reads the agent's hook JSON from stdin, asks the gateway for a
 // decision, and answers in that agent's format.
 //
-//	agentgate-hook --agent claude|codex|kiro [--gateway URL]
+//	agentgate-hook --agent claude|codex|kiro|antigravity [--gateway URL]
 package main
 
 import (
@@ -20,14 +20,14 @@ import (
 )
 
 func main() {
-	agent := flag.String("agent", "", "claude, codex or kiro (required)")
+	agent := flag.String("agent", "", "claude, codex, kiro or antigravity (required)")
 	gateway := flag.String("gateway", envOr("AGENTGATE_URL", client.DefaultURL), "gateway URL")
 	flag.Parse()
 
 	switch *agent {
-	case "claude", "codex", "kiro":
+	case "claude", "codex", "kiro", "antigravity":
 	default:
-		fmt.Fprintln(os.Stderr, "agentgate-hook: --agent must be claude, codex or kiro")
+		fmt.Fprintln(os.Stderr, "agentgate-hook: --agent must be claude, codex, kiro or antigravity")
 		os.Exit(1) // non-blocking error: the agent carries on
 	}
 

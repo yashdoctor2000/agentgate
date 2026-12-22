@@ -1,0 +1,16 @@
+{
+  "agentgate": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "agentgate-hook --agent antigravity",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

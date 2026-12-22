@@ -49,6 +49,27 @@ func TestExitCodeAgents(t *testing.T) {
 	}
 }
 
+// Antigravity answers every verdict, deny included, with JSON and exit 0:
+// a non-zero exit would let the call run.
+func TestAntigravityOutput(t *testing.T) {
+	for _, v := range []action.Verdict{action.Allow, action.Ask, action.Deny} {
+		r := For("antigravity", action.Decision{Verdict: v, Rule: "r", Reason: "why"})
+		if r.ExitCode != 0 {
+			t.Fatalf("%s: exit %d, want 0", v, r.ExitCode)
+		}
+		var out struct {
+			Decision string `json:"decision"`
+			Reason   string `json:"reason"`
+		}
+		if err := json.Unmarshal([]byte(r.Stdout), &out); err != nil {
+			t.Fatal(err)
+		}
+		if out.Decision != string(v) || out.Reason != "why" {
+			t.Fatalf("got %+v, want decision %q", out, v)
+		}
+	}
+}
+
 // Kiro "ask" answers with Claude-style JSON and exit 0 (Kiro then prompts).
 func TestKiroAskSendsJSON(t *testing.T) {
 	r := For("kiro", action.Decision{Verdict: action.Ask, Rule: "taint", Reason: "why"})

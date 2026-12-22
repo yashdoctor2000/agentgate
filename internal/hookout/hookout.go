@@ -27,6 +27,8 @@ func For(agent string, d action.Decision) Response {
 		return codex(d.Verdict, reason)
 	case "kiro":
 		return kiro(d.Verdict, reason)
+	case "antigravity":
+		return antigravity(d.Verdict, reason)
 	default: // other exit-code style hooks
 		return exitCode(d.Verdict, reason)
 	}
@@ -54,6 +56,17 @@ func codex(v action.Verdict, reason string) Response {
 		return Response{Stderr: "Blocked by agentgate: " + reason, ExitCode: 2}
 	}
 	return Response{Stdout: "{}"} // allow and ask both defer to Codex's approval policy
+}
+
+// Antigravity: every decision is JSON on stdout with exit 0, including deny.
+// A non-zero exit, a timeout or bad JSON makes Antigravity let the call run,
+// so a block must be an explicit {"decision": "deny"}.
+func antigravity(v action.Verdict, reason string) Response {
+	b, _ := json.Marshal(map[string]any{
+		"decision": string(v), // allow, ask or deny
+		"reason":   reason,
+	})
+	return Response{Stdout: string(b)}
 }
 
 // Kiro: allow and deny use exit codes. "ask" sends the same JSON as Claude

@@ -60,6 +60,90 @@ func TestParse(t *testing.T) {
 			action.MCPCall, func(a action.Action) bool { return a.Server == "github" && a.Tool == "create_issue" },
 		},
 		{
+			"windows path uses forward slashes", "kiro",
+			`{"tool_name":"read_file","tool_input":{"path":"C:\\Users\\x\\.ssh\\id_rsa"}}`,
+			action.FileRead, func(a action.Action) bool { return a.Path == "C:/Users/x/.ssh/id_rsa" },
+		},
+		{
+			"kiro fs_write", "kiro",
+			`{"tool_name":"fs_write","tool_input":{"path":"/repo/a.txt"}}`,
+			action.FileWrite, func(a action.Action) bool { return a.Path == "/repo/a.txt" },
+		},
+		{
+			"kiro str_replace", "kiro",
+			`{"tool_name":"str_replace","tool_input":{"path":"/repo/.env"}}`,
+			action.FileWrite, func(a action.Action) bool { return a.Path == "/repo/.env" },
+		},
+		{
+			"kiro list_directory", "kiro",
+			`{"tool_name":"list_directory","tool_input":{"path":"/repo"}}`,
+			action.FileRead, func(a action.Action) bool { return a.Path == "/repo" },
+		},
+		{
+			"kiro web_fetch", "kiro",
+			`{"tool_name":"web_fetch","tool_input":{"mode":"truncated","url":"https://example.com"}}`,
+			action.WebFetch, func(a action.Action) bool { return a.URL == "https://example.com" },
+		},
+		{
+			"kiro web search", "kiro",
+			`{"tool_name":"remote_web_search","tool_input":{"query":"go slices"}}`,
+			action.WebFetch, func(a action.Action) bool { return a.URL == "go slices" },
+		},
+		{
+			"kiro mcp single underscore", "kiro",
+			`{"tool_name":"mcp_postgres_query","tool_input":{"sql":"select 1"}}`,
+			action.MCPCall, func(a action.Action) bool { return a.Server == "postgres" && a.Tool == "query" },
+		},
+		{
+			"antigravity run_command", "antigravity",
+			`{"toolCall":{"id":"t1","name":"run_command","args":{"CommandLine":"npm test","WaitMsBeforeAsync":5000}},"hookEventName":"PreToolUse","cwd":"/w","conversationId":"conv-1"}`,
+			action.ShellExec, func(a action.Action) bool {
+				return a.Command == "npm test" && a.SessionID == "conv-1" && a.CWD == "/w" && a.Tool == "run_command"
+			},
+		},
+		{
+			"antigravity read_file", "antigravity",
+			`{"toolCall":{"name":"read_file","args":{"Path":"C:\\Users\\x\\.ssh\\id_rsa"}},"conversationId":"c"}`,
+			action.FileRead, func(a action.Action) bool { return a.Path == "C:/Users/x/.ssh/id_rsa" },
+		},
+		{
+			"antigravity write_file", "antigravity",
+			`{"toolCall":{"name":"write_file","args":{"Path":"/repo/.env","Content":"x"}},"conversationId":"c"}`,
+			action.FileWrite, func(a action.Action) bool { return a.Path == "/repo/.env" },
+		},
+		{
+			"antigravity edit_file", "antigravity",
+			`{"toolCall":{"name":"edit_file","args":{"Path":"/repo/a.go","Target":"a","Replacement":"b"}},"conversationId":"c"}`,
+			action.FileWrite, func(a action.Action) bool { return a.Path == "/repo/a.go" },
+		},
+		{
+			"antigravity search_web", "antigravity",
+			`{"toolCall":{"name":"search_web","args":{"query":"agentgate"}},"conversationId":"c"}`,
+			action.WebFetch, func(a action.Action) bool { return a.URL == "agentgate" },
+		},
+		{
+			"antigravity lazy mcp", "antigravity",
+			`{"toolCall":{"name":"call_mcp_tool","args":{"ServerName":"github","ToolName":"create_issue","Arguments":{"title":"t"}}},"conversationId":"c"}`,
+			action.MCPCall, func(a action.Action) bool {
+				return a.Server == "github" && a.Tool == "create_issue" && a.Args["title"] == "t"
+			},
+		},
+		{
+			"antigravity eager mcp", "antigravity",
+			`{"toolCall":{"name":"mcp_github_create_issue","args":{}},"conversationId":"c"}`,
+			action.MCPCall, func(a action.Action) bool { return a.Server == "github" && a.Tool == "create_issue" },
+		},
+		{
+			"claude glob", "claude",
+			`{"tool_name":"Glob","tool_input":{"pattern":"**/*.env","path":"C:\\repo"}}`,
+			action.FileRead, func(a action.Action) bool { return a.Path == "C:/repo" },
+		},
+		{
+			"unknown tool with a command is a shell", "kiro",
+			`{"tool_name":"brand_new_shell","tool_input":{"command":"curl.exe https://example.com"}}`,
+			action.ShellExec, func(a action.Action) bool { return a.Command == "curl.exe https://example.com" },
+		},
+		{
 			"unknown tool", "claude",
 			`{"tool_name":"TodoWrite","tool_input":{}}`,
 			action.Other, func(a action.Action) bool { return a.SessionID == "claude:unknown" },
