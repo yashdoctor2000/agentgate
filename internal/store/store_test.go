@@ -65,7 +65,7 @@ func TestRecordAndRecent(t *testing.T) {
 			Decision: action.Decision{Verdict: action.Ask, Rule: "r", Reason: "why", Tainted: i == 1},
 		})
 	}
-	got, err := s.Recent(10)
+	got, err := s.Recent(Filter{Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestRecordAndRecent(t *testing.T) {
 	if !got[1].Time.Equal(base) {
 		t.Errorf("time round trip: %v", got[1].Time)
 	}
-	if got, _ := s.Recent(1); len(got) != 1 {
+	if got, _ := s.Recent(Filter{Limit: 1}); len(got) != 1 {
 		t.Errorf("limit not applied: %d", len(got))
 	}
 }
@@ -93,7 +93,7 @@ func TestRecordRedactsSecrets(t *testing.T) {
 		},
 		Decision: action.Decision{Verdict: action.Allow},
 	})
-	got, _ := s.Recent(1)
+	got, _ := s.Recent(Filter{Limit: 1})
 	if len(got) != 1 {
 		t.Fatal("no event")
 	}
@@ -110,5 +110,34 @@ func TestFailsClosedWhenDatabaseBroken(t *testing.T) {
 	}
 	if s.Err() == nil {
 		t.Error("the failure should be reported through Err")
+	}
+}
+
+func TestRecentFiltersAndCounts(t *testing.T) {
+	s, _ := open(t)
+	add := func(session string, v action.Verdict) {
+		s.Record(action.Event{
+			Time:     time.Now(),
+			Action:   action.Action{Agent: "claude", SessionID: session, Kind: action.ShellExec, Tool: "Bash"},
+			Decision: action.Decision{Verdict: v},
+		})
+	}
+	add("a", action.Allow)
+	add("a", action.Ask)
+	add("b", action.Deny)
+	s.MarkTainted("a")
+
+	if got, _ := s.Recent(Filter{OnlyBlocked: true}); len(got) != 2 {
+		t.Errorf("OnlyBlocked: want 2, got %d", len(got))
+	}
+	if got, _ := s.Recent(Filter{Session: "a"}); len(got) != 2 {
+		t.Errorf("Session a: want 2, got %d", len(got))
+	}
+	if got, _ := s.Recent(Filter{Session: "a", OnlyBlocked: true}); len(got) != 1 {
+		t.Errorf("both filters: want 1, got %d", len(got))
+	}
+	events, tainted, err := s.Counts()
+	if err != nil || events != 3 || tainted != 1 {
+		t.Errorf("Counts = %d, %d, %v; want 3, 1, nil", events, tainted, err)
 	}
 }

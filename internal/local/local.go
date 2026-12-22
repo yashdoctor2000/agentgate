@@ -26,7 +26,7 @@ type Local struct {
 // default policy built into the binary. Database: dbPath, else
 // ~/.agentgate/agentgate.db.
 func Open(policyPath, dbPath string) (*Local, error) {
-	pol, err := loadPolicy(policyPath)
+	pol, _, err := LoadPolicy(policyPath)
 	if err != nil {
 		return nil, err
 	}
@@ -45,17 +45,22 @@ func Open(policyPath, dbPath string) (*Local, error) {
 // Close closes the database.
 func (l *Local) Close() error { return l.Store.Close() }
 
-func loadPolicy(path string) (*policy.Policy, error) {
+// LoadPolicy picks and loads the policy, and says where it came from
+// (a file path, or "built-in default").
+func LoadPolicy(path string) (*policy.Policy, string, error) {
 	if path != "" {
-		return policy.Load(path)
+		p, err := policy.Load(path)
+		return p, path, err
 	}
 	if home, err := os.UserHomeDir(); err == nil {
 		user := filepath.Join(home, ".agentgate", "policy.json")
 		if _, err := os.Stat(user); err == nil {
-			return policy.Load(user)
+			p, err := policy.Load(user)
+			return p, user, err
 		} else if !errors.Is(err, os.ErrNotExist) {
-			return nil, err
+			return nil, user, err
 		}
 	}
-	return policy.Parse(policies.Default, "built-in default")
+	p, err := policy.Parse(policies.Default, "built-in default")
+	return p, "built-in default", err
 }

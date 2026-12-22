@@ -139,7 +139,7 @@ func (s *Store) Record(e action.Event) {
 	}
 }
 
-// Event is one row from the log, for the `log` command later.
+// Event is one row from the log, for the `log` command.
 type Event struct {
 	ID        int64
 	Time      time.Time
@@ -154,11 +154,32 @@ type Event struct {
 	Action    string // redacted JSON of the action
 }
 
-// Recent returns up to limit events, newest first.
-func (s *Store) Recent(limit int) ([]Event, error) {
-	rows, err := s.db.Query(
-		`SELECT id, time, agent, session_id, kind, tool, verdict, rule, reason, tainted, action
-		 FROM events ORDER BY id DESC LIMIT ?`, limit)
+// Filter narrows what Recent returns. The zero value means "everything".
+type Filter struct {
+	Limit       int    // 0 means 50
+	OnlyBlocked bool   // only ask and deny
+	Session     string // only this session id
+}
+
+// Recent returns the newest events first.
+func (s *Store) Recent(f Filter) ([]Event, error) {
+	if f.Limit <= 0 {
+		f.Limit = 50
+	}
+	query := `SELECT id, time, agent, session_id, kind, tool, verdict, rule, reason, tainted, action
+		 FROM events WHERE 1=1`
+	var args []any
+	if f.OnlyBlocked {
+		query += ` AND verdict IN ('ask', 'deny')`
+	}
+	if f.Session != "" {
+		query += ` AND session_id = ?`
+		args = append(args, f.Session)
+	}
+	query += ` ORDER BY id DESC LIMIT ?`
+	args = append(args, f.Limit)
+
+	rows, err := s.db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -178,4 +199,13 @@ func (s *Store) Recent(limit int) ([]Event, error) {
 		out = append(out, ev)
 	}
 	return out, rows.Err()
+}
+
+// Counts returns how many events are logged and how many sessions are tainted.
+func (s *Store) Counts() (events, taintedSessions int, err error) {
+	if err = s.db.QueryRow(`SELECT COUNT(*) FROM events`).Scan(&events); err != nil {
+		return
+	}
+	err = s.db.QueryRow(`SELECT COUNT(*) FROM sessions`).Scan(&taintedSessions)
+	return
 }

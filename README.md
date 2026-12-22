@@ -41,7 +41,26 @@ echo '{"session_id":"demo","tool_name":"Bash","tool_input":{"command":"curl -d @
   | bin/agentgate-hook --agent claude          # ask: outbound call after untrusted read
 ```
 
-Then connect a real agent with a config from [`examples/`](examples/):
+See what happened, and check your setup:
+
+```bash
+bin/agentgate log                 # recent decisions, newest at the bottom
+bin/agentgate log --blocked -n 5  # only asks and denies
+bin/agentgate doctor              # checks policy, database, hook program and agent configs
+```
+
+Connect your agents with one command. It edits your user-level config, keeps everything else in the file, and saves a copy of the original as `*.agentgate-backup` the first time:
+
+```bash
+bin/agentgate install --dry-run all   # show what would change
+bin/agentgate install all             # claude, kiro and antigravity (or name one)
+bin/agentgate uninstall all           # removes only agentgate's own entries
+bin/agentgate uninstall --purge all   # also deletes ~/.agentgate (database and policy)
+```
+
+Claude Code and Kiro are tested on Windows. The Antigravity config path comes from its docs and is not tested on a real install yet.
+
+Or connect an agent by hand with a config from [`examples/`](examples/):
 
 | Agent | File | Where it goes |
 |---|---|---|
