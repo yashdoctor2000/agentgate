@@ -24,12 +24,33 @@ Two ways in:
 
 Every agent names tools differently (`Bash`, `execute_bash`, `apply_patch`, `mcp__github__create_issue`, `@github/create_issue`). Adapters map them to shared kinds (`shell.exec`, `file.read`, `file.write`, `web.fetch`, `mcp.call`) so one policy covers all of them.
 
-## Quick start
+## Install
+
+**Download (no Go needed).** Open the [Releases page](https://github.com/yashdoctor2000/agentgate/releases), download the file for your system, and unpack it anywhere permanent:
+
+| System | File |
+|---|---|
+| Windows | `agentgate_<version>_windows_amd64.zip` (or `arm64`) |
+| Linux, WSL | `agentgate_<version>_linux_amd64.tar.gz` (or `arm64`) |
+| macOS | `agentgate_<version>_darwin_arm64.tar.gz` (Apple silicon) or `darwin_amd64` (Intel) |
+
+Each archive holds two programs: `agentgate` and `agentgate-hook`. Keep them in the same folder, then run `agentgate install all` from there. Check the download against `SHA256SUMS.txt` on the same page.
+
+Windows and WSL are separate installs, each with its own data. If you use agents in both, install in both.
+
+The programs are not code-signed yet. Windows SmartScreen or a company security rule may block them, and macOS may need `xattr -d com.apple.quarantine agentgate agentgate-hook` after unpacking.
+
+**Or build from source** (Go 1.26 or newer):
 
 ```bash
 make test          # unit tests
 make build         # bin/agentgate and bin/agentgate-hook, no server to start
+```
 
+## Quick start
+
+```bash
+make build         # skip this if you downloaded a release
 ```
 
 Try it without an agent:

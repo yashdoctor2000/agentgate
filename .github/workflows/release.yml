@@ -1,0 +1,32 @@
+name: release
+
+# Runs when you push a version tag, for example:
+#   git tag v0.1.0
+#   git push origin v0.1.0
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # needed to create the release and upload files
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: test
+        run: go test ./...
+      - name: build every platform
+        run: bash scripts/build-release.sh "$GITHUB_REF_NAME"
+      - name: publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          flags="--generate-notes"
+          # v1.2.3-rc1 style tags are marked as pre-releases
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags="$flags --prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" $flags

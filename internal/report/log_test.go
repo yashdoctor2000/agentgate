@@ -45,11 +45,11 @@ func TestWriteLogEmpty(t *testing.T) {
 
 func TestSummary(t *testing.T) {
 	cases := map[string]string{
-		`{"command":"git   push\n--force"}`:     "git push --force",
-		`{"url":"https://example.com"}`:         "https://example.com",
-		`{"server":"splitwise","tool":"del"}`:   "splitwise/del",
-		`{"tool":"Task"}`:                       "Task",
-		`not json`:                              "t", // falls back to the stored tool name
+		`{"command":"git   push\n--force"}`:              "git push --force",
+		`{"url":"https://example.com"}`:                  "https://example.com",
+		`{"server":"splitwise","tool":"del"}`:            "splitwise/del",
+		`{"tool":"Task"}`:                                "Task",
+		`not json`:                                       "t", // falls back to the stored tool name
 		`{"command":"` + strings.Repeat("a", 100) + `"}`: strings.Repeat("a", 67) + "...",
 	}
 	for in, want := range cases {

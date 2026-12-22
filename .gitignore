@@ -3,3 +3,4 @@ data/
 *.jsonl
 .env
 .DS_Store
+dist/
