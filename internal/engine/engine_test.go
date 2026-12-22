@@ -5,8 +5,14 @@ import (
 
 	"agentgate/internal/action"
 	"agentgate/internal/policy"
-	"agentgate/internal/session"
 )
+
+// memSessions is a minimal in-memory Sessions for tests.
+type memSessions struct{ tainted map[string]bool }
+
+func newMemSessions() *memSessions            { return &memSessions{tainted: map[string]bool{}} }
+func (m *memSessions) Tainted(id string) bool { return m.tainted[id] }
+func (m *memSessions) MarkTainted(id string)  { m.tainted[id] = true }
 
 type memRecorder struct{ events []action.Event }
 
@@ -27,7 +33,7 @@ func testPolicy() *policy.Policy {
 }
 
 func TestDecideTaintFlowPerSession(t *testing.T) {
-	e := &Engine{Policy: testPolicy(), Sessions: session.NewStore()}
+	e := &Engine{Policy: testPolicy(), Sessions: newMemSessions()}
 	fetch := func(id string) action.Action {
 		return action.Action{SessionID: id, Kind: action.WebFetch, Tool: "WebFetch"}
 	}
@@ -49,7 +55,7 @@ func TestDecideTaintFlowPerSession(t *testing.T) {
 
 func TestDecideRecordsEveryEvent(t *testing.T) {
 	rec := &memRecorder{}
-	e := &Engine{Policy: testPolicy(), Sessions: session.NewStore(), Recorder: rec}
+	e := &Engine{Policy: testPolicy(), Sessions: newMemSessions(), Recorder: rec}
 
 	e.Decide(action.Action{SessionID: "A", Kind: action.ShellExec, Tool: "Bash", Command: "git push origin main --force"})
 	e.Decide(action.Action{SessionID: "A", Kind: action.ShellExec, Tool: "Bash", Command: "ls"})
@@ -66,7 +72,7 @@ func TestDecideRecordsEveryEvent(t *testing.T) {
 }
 
 func TestDecideWorksWithoutRecorder(t *testing.T) {
-	e := &Engine{Policy: testPolicy(), Sessions: session.NewStore()}
+	e := &Engine{Policy: testPolicy(), Sessions: newMemSessions()}
 	if d := e.Decide(action.Action{SessionID: "A", Kind: action.ShellExec, Command: "ls"}); d.Verdict != action.Allow {
 		t.Fatalf("got %s, want allow", d.Verdict)
 	}
@@ -76,7 +82,7 @@ func TestDecideWorksWithoutRecorder(t *testing.T) {
 func TestDeniedSourceDoesNotTaint(t *testing.T) {
 	p := testPolicy()
 	p.Rules = append(p.Rules, policy.Rule{Name: "no-web", Match: policy.Match{Kind: "web.fetch"}, Verdict: action.Deny})
-	s := session.NewStore()
+	s := newMemSessions()
 	e := &Engine{Policy: p, Sessions: s}
 
 	e.Decide(action.Action{SessionID: "A", Kind: action.WebFetch, Tool: "WebFetch"})

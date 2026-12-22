@@ -13,11 +13,11 @@ import (
 
 type fakeDecider struct{ deny map[string]bool }
 
-func (f fakeDecider) Decide(_ context.Context, a action.Action) (action.Decision, error) {
+func (f fakeDecider) Decide(a action.Action) action.Decision {
 	if f.deny[a.Tool] {
-		return action.Decision{Verdict: action.Deny, Rule: "test", Reason: "nope"}, nil
+		return action.Decision{Verdict: action.Deny, Rule: "test", Reason: "nope"}
 	}
-	return action.Decision{Verdict: action.Allow, Rule: "default"}, nil
+	return action.Decision{Verdict: action.Allow, Rule: "default"}
 }
 
 // `cat` stands in for an MCP server: it echoes every forwarded line back,

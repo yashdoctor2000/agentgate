@@ -1,4 +1,4 @@
-.PHONY: build test vet fmt run clean
+.PHONY: build test vet fmt clean
 
 build:
 	go build -o bin/ ./cmd/...
@@ -11,9 +11,6 @@ vet:
 
 fmt:
 	gofmt -w .
-
-run: build
-	bin/agentgate serve
 
 clean:
 	rm -rf bin data

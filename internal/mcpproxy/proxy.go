@@ -3,7 +3,7 @@
 //
 // MCP's stdio transport is newline-delimited JSON-RPC. The proxy starts the
 // real server as a child process, inspects every client message, asks the
-// gateway about tools/call requests, and either forwards them or answers
+// policy engine about tools/call requests, and either forwards them or answers
 // with a JSON-RPC error. Server output is passed back unchanged.
 package mcpproxy
 
@@ -19,12 +19,11 @@ import (
 	"sync"
 
 	"agentgate/internal/action"
-	"agentgate/internal/client"
 )
 
-// Decider is satisfied by *client.Client; an interface keeps tests simple.
+// Decider is satisfied by *engine.Engine; an interface keeps tests simple.
 type Decider interface {
-	Decide(ctx context.Context, a action.Action) (action.Decision, error)
+	Decide(a action.Action) action.Decision
 }
 
 // Proxy forwards one stdio MCP session.
@@ -80,7 +79,7 @@ func (p *Proxy) Run(ctx context.Context, cmd *exec.Cmd, in io.Reader, out io.Wri
 	sc := newScanner(in)
 	for sc.Scan() {
 		line := append([]byte(nil), sc.Bytes()...)
-		if reply, blocked := p.inspect(ctx, line); blocked {
+		if reply, blocked := p.inspect(line); blocked {
 			write(reply)
 			continue
 		}
@@ -93,7 +92,7 @@ func (p *Proxy) Run(ctx context.Context, cmd *exec.Cmd, in io.Reader, out io.Wri
 }
 
 // inspect returns (errorReply, true) when the message must not be forwarded.
-func (p *Proxy) inspect(ctx context.Context, line []byte) ([]byte, bool) {
+func (p *Proxy) inspect(line []byte) ([]byte, bool) {
 	var msg rpcMessage
 	if json.Unmarshal(line, &msg) != nil || msg.Method != "tools/call" {
 		return nil, false
@@ -109,10 +108,7 @@ func (p *Proxy) inspect(ctx context.Context, line []byte) ([]byte, bool) {
 		Tool:      params.Name,
 		Args:      params.Arguments,
 	}
-	d, err := p.Decider.Decide(ctx, a)
-	if err != nil {
-		d = client.FailSafe(a, err)
-	}
+	d := p.Decider.Decide(a)
 	if d.Verdict == action.Allow {
 		return nil, false
 	}

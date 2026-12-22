@@ -1,7 +1,6 @@
-// Command agentgate runs the gateway.
+// Command agentgate is the main program. For now it wraps stdio MCP servers.
 //
-//	agentgate serve      [--addr 127.0.0.1:7420] [--policy policies/default.json] [--events data/events.jsonl]
-//	agentgate mcp-proxy  --server NAME [--gateway URL] -- <upstream command> [args...]
+//	agentgate mcp-proxy [--policy FILE] [--db FILE] --server NAME -- <upstream command> [args...]
 //	agentgate version
 package main
 
@@ -13,19 +12,13 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
 	"syscall"
-	"time"
 
-	"agentgate/internal/client"
+	"agentgate/internal/local"
 	"agentgate/internal/mcpproxy"
-	"agentgate/internal/policy"
-	"agentgate/internal/recorder"
-	"agentgate/internal/server"
-	"agentgate/internal/session"
 )
 
 var version = "0.1.0-dev"
@@ -37,8 +30,6 @@ func main() {
 	}
 	var err error
 	switch os.Args[1] {
-	case "serve":
-		err = serve(os.Args[2:])
 	case "mcp-proxy":
 		err = mcpProxy(os.Args[2:])
 	case "version":
@@ -55,51 +46,15 @@ func main() {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, `usage:
-  agentgate serve     [--addr ADDR] [--policy FILE] [--events FILE]
-  agentgate mcp-proxy --server NAME [--gateway URL] -- <command> [args...]
+  agentgate mcp-proxy [--policy FILE] [--db FILE] --server NAME -- <command> [args...]
   agentgate version`)
-}
-
-func serve(args []string) error {
-	fs := flag.NewFlagSet("serve", flag.ExitOnError)
-	addr := fs.String("addr", "127.0.0.1:7420", "listen address (keep it on localhost)")
-	policyPath := fs.String("policy", "policies/default.json", "policy file")
-	eventsPath := fs.String("events", "data/events.jsonl", "event log (JSON lines)")
-	fs.Parse(args)
-
-	pol, err := policy.Load(*policyPath)
-	if err != nil {
-		return err
-	}
-	rec, err := recorder.NewJSONL(*eventsPath, 1024)
-	if err != nil {
-		return err
-	}
-	defer rec.Close()
-
-	gw := &server.Gateway{Policy: pol, Sessions: session.NewStore(), Recorder: rec}
-	srv := &http.Server{Addr: *addr, Handler: gw.Handler(), ReadHeaderTimeout: 5 * time.Second}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	go func() {
-		<-ctx.Done()
-		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		srv.Shutdown(shutdown)
-	}()
-
-	slog.Info("agentgate listening", "addr", *addr, "policy", *policyPath, "rules", len(pol.Rules))
-	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		return err
-	}
-	return nil
 }
 
 func mcpProxy(args []string) error {
 	fs := flag.NewFlagSet("mcp-proxy", flag.ExitOnError)
 	name := fs.String("server", "", "server name used in policy rules (required)")
-	gateway := fs.String("gateway", client.DefaultURL, "gateway URL")
+	policyPath := fs.String("policy", os.Getenv("AGENTGATE_POLICY"), "policy file (default: ~/.agentgate/policy.json, else built in)")
+	dbPath := fs.String("db", os.Getenv("AGENTGATE_DB"), "SQLite file (default: ~/.agentgate/agentgate.db)")
 	fs.Parse(args)
 	rest := fs.Args()
 	if *name == "" || len(rest) == 0 {
@@ -109,10 +64,22 @@ func mcpProxy(args []string) error {
 	// Logs must go to stderr: stdout carries the MCP protocol.
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
 
+	// If agentgate can't start, so does the proxy: an MCP server that can't
+	// be checked is not allowed through.
+	l, err := local.Open(*policyPath, *dbPath)
+	if err != nil {
+		return err
+	}
+	defer l.Close()
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	p := &mcpproxy.Proxy{Server: *name, SessionID: "mcp-" + randomID(), Decider: client.New(*gateway)}
-	return p.Run(ctx, exec.CommandContext(ctx, rest[0], rest[1:]...), os.Stdin, os.Stdout)
+	p := &mcpproxy.Proxy{Server: *name, SessionID: "mcp-" + randomID(), Decider: l}
+	runErr := p.Run(ctx, exec.CommandContext(ctx, rest[0], rest[1:]...), os.Stdin, os.Stdout)
+	if err := l.Store.Err(); err != nil {
+		slog.Warn("database problem during this session", "err", err)
+	}
+	return runErr
 }
 
 func randomID() string {

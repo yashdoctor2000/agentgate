@@ -18,7 +18,7 @@ import (
 	_ "modernc.org/sqlite" // registers the "sqlite" driver
 
 	"agentgate/internal/action"
-	"agentgate/internal/recorder"
+	"agentgate/internal/redact"
 )
 
 const schema = `
@@ -118,7 +118,7 @@ func (s *Store) MarkTainted(id string) {
 
 // Record writes one event. Secrets are redacted before they reach the disk.
 func (s *Store) Record(e action.Event) {
-	e.Action = recorder.RedactAction(e.Action)
+	e.Action = redact.Action(e.Action)
 	raw, err := json.Marshal(e.Action)
 	if err != nil {
 		s.fail(fmt.Errorf("encode event: %w", err))

@@ -1,4 +1,5 @@
-package recorder
+// Package redact removes secrets from actions before they are stored.
+package redact
 
 import (
 	"regexp"
@@ -22,18 +23,18 @@ var secretPatterns = []*regexp.Regexp{
 // sensitiveKeys are argument names whose values are always redacted.
 var sensitiveKeys = regexp.MustCompile(`(?i)(password|passwd|secret|token|api[_-]?key|authorization)`)
 
-// Redact replaces secret-looking substrings in s.
-func Redact(s string) string {
+// String replaces secret-looking substrings in s.
+func String(s string) string {
 	for _, p := range secretPatterns {
 		s = p.ReplaceAllString(s, redacted)
 	}
 	return s
 }
 
-// RedactAction returns a copy of a with secrets removed from every string field.
-func RedactAction(a action.Action) action.Action {
-	a.Command = Redact(a.Command)
-	a.URL = Redact(a.URL)
+// Action returns a copy of a with secrets removed from every string field.
+func Action(a action.Action) action.Action {
+	a.Command = String(a.Command)
+	a.URL = String(a.URL)
 	a.Args = redactValue("", a.Args).(map[string]any)
 	return a
 }
@@ -56,7 +57,7 @@ func redactValue(key string, v any) any {
 		if key != "" && sensitiveKeys.MatchString(key) {
 			return redacted
 		}
-		return Redact(t)
+		return String(t)
 	case nil:
 		if key == "" {
 			return map[string]any{}

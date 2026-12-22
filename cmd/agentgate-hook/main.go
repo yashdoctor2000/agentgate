@@ -13,20 +13,16 @@
 package main
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 
 	"agentgate/internal/action"
 	"agentgate/internal/adapters"
 	"agentgate/internal/engine"
 	"agentgate/internal/hookout"
-	"agentgate/internal/policy"
-	"agentgate/internal/store"
-	"agentgate/policies"
+	"agentgate/internal/local"
 )
 
 func main() {
@@ -66,45 +62,20 @@ func main() {
 	os.Exit(resp.ExitCode)
 }
 
-// decide loads the policy, opens the database and asks the engine.
+// decide opens the policy and database and asks the engine.
 // If agentgate itself is broken it returns the fail-safe decision (reads
 // allowed, everything else asks) and the reason as a warning.
 func decide(a action.Action, policyPath, dbPath string) (action.Decision, error) {
-	pol, err := loadPolicy(policyPath)
+	l, err := local.Open(policyPath, dbPath)
 	if err != nil {
 		return engine.FailSafe(a, err), err
 	}
-	if dbPath == "" {
-		if dbPath, err = store.DefaultPath(); err != nil {
-			return engine.FailSafe(a, err), err
-		}
-	}
-	st, err := store.Open(dbPath)
-	if err != nil {
-		return engine.FailSafe(a, err), err
-	}
-	defer st.Close()
+	defer l.Close()
 
-	d := (&engine.Engine{Policy: pol, Sessions: st, Recorder: st}).Decide(a)
+	d := l.Decide(a)
 	// A database problem mid-call doesn't change this decision (a failed taint
 	// read already counted as tainted) but the user should hear about it.
-	return d, st.Err()
-}
-
-// loadPolicy picks the policy file as described in the package comment.
-func loadPolicy(path string) (*policy.Policy, error) {
-	if path != "" {
-		return policy.Load(path)
-	}
-	if home, err := os.UserHomeDir(); err == nil {
-		user := filepath.Join(home, ".agentgate", "policy.json")
-		if _, err := os.Stat(user); err == nil {
-			return policy.Load(user)
-		} else if !errors.Is(err, os.ErrNotExist) {
-			return nil, err
-		}
-	}
-	return policy.Parse(policies.Default, "built-in default")
+	return d, l.Store.Err()
 }
 
 // warnAndAllow handles payloads we can't understand. Blocking every call on
