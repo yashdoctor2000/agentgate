@@ -59,9 +59,14 @@ func Load(path string) (*Policy, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read policy: %w", err)
 	}
+	return Parse(raw, path)
+}
+
+// Parse decodes and validates policy JSON. name is only used in error messages.
+func Parse(raw []byte, name string) (*Policy, error) {
 	var p Policy
 	if err := json.Unmarshal(raw, &p); err != nil {
-		return nil, fmt.Errorf("parse policy %s: %w", path, err)
+		return nil, fmt.Errorf("parse policy %s: %w", name, err)
 	}
 	if err := p.validate(); err != nil {
 		return nil, err

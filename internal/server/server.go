@@ -8,9 +8,9 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"agentgate/internal/action"
+	"agentgate/internal/engine"
 	"agentgate/internal/policy"
 	"agentgate/internal/recorder"
 	"agentgate/internal/session"
@@ -25,11 +25,8 @@ type Gateway struct {
 
 // Decide evaluates one action, updates session state and records the event.
 func (g *Gateway) Decide(a action.Action) action.Decision {
-	d, taints := g.Policy.Evaluate(a, g.Sessions.Tainted(a.SessionID))
-	if taints {
-		g.Sessions.MarkTainted(a.SessionID)
-	}
-	g.Recorder.Record(action.Event{Time: time.Now().UTC(), Action: a, Decision: d})
+	eng := engine.Engine{Policy: g.Policy, Sessions: g.Sessions, Recorder: g.Recorder}
+	d := eng.Decide(a)
 	slog.Info("decision",
 		"agent", a.Agent, "session", a.SessionID, "kind", a.Kind,
 		"tool", a.Tool, "verdict", d.Verdict, "rule", d.Rule, "tainted", d.Tainted)
